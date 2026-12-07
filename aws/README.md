@@ -115,8 +115,8 @@ Each step depends on the one before it. All paths are under `infrastructure/`.
 | 1 | `bootstrap/01-organisation` | `zeus-admin` (provider `profile`) | admin | local | applied |
 | 2 | `bootstrap/02-identity-center` | `zeus-admin` (provider `profile`) | admin | local | applied |
 | 3 | `bootstrap/03-terraform-backend` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local | applied |
-| 4 | `bootstrap/04-provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | not applied |
-| 5 | `environments/shared-services` | `AWS_PROFILE=zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local (S3 backend commented out) | not applied |
+| 4 | `bootstrap/04-provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | applied |
+| 5 | `environments/shared-services` | `AWS_PROFILE=zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local (S3 backend commented out) | not applied (ECR only) |
 | 6 | `environments/dev` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | not applied |
 | 7 | `environments/dev/argocd` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/argocd/terraform.tfstate` | not applied |
 
@@ -139,11 +139,11 @@ After step 7, Argo CD syncs `charts/argocd/platform` (app-of-apps) and one Appli
 > ⚠️ **Local state.** Steps 1–5 keep `terraform.tfstate` in the folder (gitignored). Back it up
 > before any move or cleanup; losing it means Terraform forgets the org and accounts.
 
-> ⚠️ **Known gaps before steps 6–7 work:**
-> - The state bucket lives in **shared** and has no bucket policy, so `zeus-dev` gets `403` on
->   `terraform init`. Add a bucket policy for the dev account, or have the backend assume a role in shared.
-> - Steps 4 and 5 both create the GitHub OIDC provider in the shared account. An account can have
->   only one per URL: pick one owner before applying either.
+> ⚠️ **Access notes:**
+> - The state bucket lives in **shared**. Dev-account credentials (the CI role
+>   `GitHubActionsTerraformRole` or `zeus-dev`) reach it only through the bucket policy in
+>   `bootstrap/03-terraform-backend` (`state_access_accounts`). Add an account there before its first `init`.
+> - GitHub OIDC providers and CI roles are owned by `bootstrap/04-provisioning-access` only.
 
 ---
 
