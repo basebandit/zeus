@@ -8,7 +8,7 @@ event-driven microservices plus a TanStack Start storefront.
 
 ## 🛍️ E-commerce Application (`apps/`)
 
-A polyglot, event-driven shop. Services communicate over a shared **RabbitMQ** topic exchange
+A polyglot, event-driven shop. Services communicate over a shared **RabbitMQ** thttps://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fbasebandit%2Fzeus%2Fpull%2Fnew%2Ffeat%2Fgcp-platform-labopic exchange
 (`basebandit.events`) and coordinate an order **saga** (currently event-choreographed; see
 [`apps/orders/SAGA_PATTERN.md`](apps/orders/SAGA_PATTERN.md), with a planned migration to Temporal).
 
@@ -46,121 +46,119 @@ also has its own `docker-compose.yml` and `README.md` for isolated development.
 
 ## ☁️ Platform (Terraform + ArgoCD)
 
-This project provisions a development platform on Amazon EKS cluster using Terraform. The setup includes VPC networking, EKS control plane, worker nodes, and bootstrapping ArgoCD for GitOps workflows.
+Terraform builds a multi-account AWS Organization, then an EKS cluster in the dev account, then
+bootstraps Argo CD, which syncs the apps from `charts/` on `main`.
+
+- **VPC + EKS** with managed node groups, **EKS Pod Identity** for workload IAM
+- **Argo CD** + **Image Updater** installed by Terraform, apps delivered GitOps-style
+- **Secrets** in AWS Secrets Manager, surfaced to pods by External Secrets
 
 ---
 
-## ✅ What This Project Does
+## 👤 Accounts and access
 
-- Provisions a secure and scalable **VPC** with public/private subnets
-- Deploys an **Amazon EKS Cluster** with worker nodes (Node Groups)
-- Installs **ArgoCD** and **ArgoCD Image Updater** via Helm using Terraform
-- Uses **EKS Pod Identity Agent** (instead of IRSA) for managing IAM roles for service accounts
+| Account | ID | OU | Holds |
+|---------|----|----|-------|
+| admin (management) | `060309844053` | Root | Organization, IAM Identity Center, budgets |
+| shared | `890387920780` | Infrastructure | Terraform state bucket `zeus-tfstate-890387920780`, CloudTrail logs, ECR |
+| dev | `892880329567` | Workloads | EKS cluster, Argo CD, apps |
+| staging | `026847072540` | Workloads | (not provisioned yet) |
+| prod | `117272618910` | Workloads | (not provisioned yet) |
+
+**Human user:** IAM Identity Center user `bootstrap_admin`, with the `AdministratorAccess`
+permission set on every account. **CI:** GitHub Actions via OIDC (see `bootstrap/provisioning-access`).
+
+AWS CLI profiles (`~/.aws/config`). One SSO session, one profile per account you run Terraform as:
+
+```ini
+[sso-session zeus]
+sso_start_url = https://d-99674bfc45.awsapps.com/start
+sso_region = eu-central-1
+sso_registration_scopes = sso:account:access
+
+[profile zeus-admin]
+sso_session = zeus
+sso_account_id = 060309844053
+sso_role_name = AdministratorAccess
+region = eu-central-1
+
+[profile zeus-dev]
+sso_session = zeus
+sso_account_id = 892880329567
+sso_role_name = AdministratorAccess
+region = eu-central-1
+```
+
+```bash
+aws sso login --sso-session zeus           # one login covers every profile
+unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY  # static keys override profiles
+aws sts get-caller-identity --profile zeus-dev  # check the account before every apply
+```
 
 ---
 
 ## 🧰 Prerequisites
 
-- Terraform CLI ≥ 1.3
-- AWS CLI configured with a profile or IAM credentials
-- kubectl configured (will be needed to interact with EKS)
-- Helm CLI (for optional local management)
+- Terraform ≥ 1.10, AWS CLI v2, kubectl, Helm
+- IAM Identity Center enabled in the management account, with the `bootstrap_admin` user and the
+  `AdministratorAccess` permission set created (step 2 looks them up; it does not create them)
+- A `terraform.tfvars` in each bootstrap folder (gitignored; see each folder's `variables.tf`)
 
 ---
 
-## 📁 Project Structure
+## 🚀 Run order
 
+Each step depends on the one before it. All paths are under `infrastructure/`.
+
+| # | Folder | Run as | Lands in | State | Status |
+|---|--------|--------|----------|-------|--------|
+| 1 | `bootstrap/organisation` | `zeus-admin` (provider `profile`) | admin | local | applied |
+| 2 | `bootstrap/identity-center` | `zeus-admin` (provider `profile`) | admin | local | applied |
+| 3 | `bootstrap/shared-infra` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local | applied |
+| 4 | `bootstrap/provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | not applied |
+| 5 | `environments/shared-services` | `AWS_PROFILE=zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local (S3 backend commented out) | not applied |
+| 6 | `environments/dev` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | not applied |
+| 7 | `environments/dev/argocd` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/argocd/terraform.tfstate` | not applied |
+
+```bash
+# Steps 1–4: the provider picks the zeus-admin profile itself
+cd infrastructure/bootstrap/organisation && terraform init && terraform apply
+
+# Step 5: no profile in the provider, so set it
+cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-admin terraform init && AWS_PROFILE=zeus-admin terraform apply
+
+# Steps 6–7: dev account credentials
+export AWS_PROFILE=zeus-dev
+cd infrastructure/environments/dev && terraform init && terraform apply
+cd argocd && terraform init && terraform apply
 ```
-.
-├── charts
-│   ├── argocd
-│   │   └── argocd-server
-│   │       ├── argocd-config
-│   │       ├── staging-argocd-image-updater-values.yaml
-│   │       └── staging-argocd-values.yaml
-│   └── rbac
-├── infrastructure
-│   └── staging
-│       ├── argo-image-updater.tf
-│       ├── argocd.tf
-│       ├── eks.tf
-│       ├── igw.tf
-│       ├── locals.tf
-│       ├── nat.tf
-│       ├── nodes.tf
-│       ├── outputs.tf
-│       ├── pod-identity-addon.tf
-│       ├── providers.tf
-│       ├── routes.tf
-│       ├── subnets.tf
-│       ├── terraform.tfstate
-│       ├── variables.tf
-│       └── vpc.tf
-└── README.md
-```
+
+After step 7, Argo CD syncs `charts/argocd/platform` (app-of-apps) and one Application per file in
+`charts/argocd/apps/`. Nothing else needs applying by hand; merge to `main` to deploy.
+
+> ⚠️ **Local state.** Steps 1–5 keep `terraform.tfstate` in the folder (gitignored). Back it up
+> before any move or cleanup; losing it means Terraform forgets the org and accounts.
+
+> ⚠️ **Known gaps before steps 6–7 work:**
+> - The state bucket lives in **shared** and has no bucket policy, so `zeus-dev` gets `403` on
+>   `terraform init`. Add a bucket policy for the dev account, or have the backend assume a role in shared.
+> - Steps 4 and 5 both create the GitHub OIDC provider in the shared account. An account can have
+>   only one per URL: pick one owner before applying either.
 
 ---
 
-## 🚀 Step-by-Step Setup
+## 🧹 Tear down
 
-### ✅ Step 1: Provision the VPC (tag: `v1.0.0`)
-
-```bash
-git checkout v1.0.0
-cd infrastructure/staging
-terraform init
-terraform apply
-```
-
-This sets up the VPC, subnets, NAT Gateway, Internet Gateway, and route tables.
-
----
-
-### ✅ Step 2: Provision the EKS Cluster (tag: `v2.0.0`)
+Reverse order. Destroy Argo CD first so its finalizers can clean up before the cluster goes:
 
 ```bash
-git checkout v2.0.0
-cd infrastructure/staging
-terraform init
-terraform apply
+export AWS_PROFILE=zeus-dev
+cd infrastructure/environments/dev/argocd && terraform destroy
+cd .. && terraform destroy
 ```
 
-This step provisions the EKS control plane, node groups (e.g. `t3.medium`), IAM roles for nodes, and enables the **EKS Pod Identity Agent** instead of traditional IRSA.
+Leave steps 1–3 in place unless you are closing the organization.
 
----
-
-### ✅ Step 3: Install and Configure ArgoCD via Helm (tag: `v3.0.0`)
-
-```bash
-git checkout v3.0.0
-cd infrastructure/staging
-terraform init
-terraform apply
-```
-
-This step deploys:
-
-- ArgoCD Helm chart
-- ArgoCD Image Updater
-- Custom values from `charts/argocd/argocd-server/*.yaml`
-- ArgoCD is deployed in the `argocd` namespace and bootstrapped for GitOps
-- Uses **Pod Identity Agent** for access to AWS (e.g., fetching ECR credentials)
-
----
-
-## 🧹 Clean Up
-
-To tear down all infrastructure:
-
-```bash
-terraform destroy
-```
-
-To destroy only ArgoCD resources:
-
-```bash
-terraform destroy -target=helm_release.argocd -target=helm_release.argocd_image_updater
-```
 ---
 
 ## 🖥️ ArgoCD UI
