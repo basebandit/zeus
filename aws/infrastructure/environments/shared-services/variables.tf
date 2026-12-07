@@ -5,7 +5,7 @@ variable "aws_region" {
 }
 
 variable "shared_services_account_id" {
-  description = "AWS account ID of the shared-services member account. Get from: cd management && terraform output shared_services_account_id"
+  description = "AWS account ID of the shared-services member account. Used to guard against applying in the wrong account."
   type        = string
 }
 
