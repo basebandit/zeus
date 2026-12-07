@@ -9,12 +9,6 @@ variable "aws_profile" {
   type        = string
   default     = "zeus-admin"
 }
-
-variable "identity_center_username" {
-  description = "Identity Store UserName of the user to grant access."
-  type        = string
-}
-
 variable "permission_set_name" {
   description = "Permission set to assign across the accounts."
   type        = string
@@ -24,4 +18,9 @@ variable "permission_set_name" {
 variable "account_ids" {
   description = "Map of name => account ID to grant the permission set on."
   type        = map(string)
+}
+
+variable "platform_admin_usernames" {
+  description = "Identify Store UserNames added to the platform-admins group"
+  type        = list(string)
 }
