@@ -23,20 +23,3 @@ variable "prod_account_id" {
   description = "AWS account ID of the prod member account. Get from: cd management && terraform output prod_account_id"
   type        = string
 }
-
-variable "audit_account_id" {
-  description = "AWS account ID of the audit member account. Get from: cd management && terraform output audit_account_id"
-  type        = string
-}
-
-variable "github_org" {
-  description = "GitHub organization name that owns the infrastructure repo."
-  type        = string
-  default     = "basebandit"
-}
-
-variable "github_repo" {
-  description = "GitHub repository name that runs Terraform via GHA."
-  type        = string
-  default     = "infrastructure"
-}
