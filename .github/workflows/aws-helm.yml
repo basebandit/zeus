@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "charts/**"
-      - ".github/workflows/helm.yml"
+      - "aws/charts/**"
+      - ".github/workflows/aws-helm.yml"
   pull_request:
     paths:
-      - "charts/**"
-      - ".github/workflows/helm.yml"
+      - "aws/charts/**"
+      - ".github/workflows/aws-helm.yml"
 
 permissions:
   contents: read
@@ -26,15 +26,15 @@ jobs:
           version: latest
 
       - name: Helm lint
-        run: helm lint charts/argocd/platform/cluster-secret-store charts/orders charts/payments
+        run: helm lint aws/charts/argocd/platform/cluster-secret-store aws/charts/orders aws/charts/payments
 
       - name: Helm render
-        run: helm template csstore charts/argocd/platform/cluster-secret-store --set region=eu-central-1 >/dev/null
+        run: helm template csstore aws/charts/argocd/platform/cluster-secret-store --set region=eu-central-1 >/dev/null
 
       - name: YAML lint (argocd manifests)
         uses: ibiqlik/action-yamllint@v3
         with:
-          file_or_dir: charts/argocd/apps charts/argocd/platform charts/argocd/install
+          file_or_dir: aws/charts/argocd/apps aws/charts/argocd/platform aws/charts/argocd/install
           config_data: |
             extends: relaxed
             ignore: |

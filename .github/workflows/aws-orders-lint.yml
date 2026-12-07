@@ -5,17 +5,17 @@ on:
     branches:
       - main
     paths:
-      - 'apps/orders/**'
+      - 'aws/apps/orders/**'
   pull_request:
     paths:
-      - 'apps/orders/**'
+      - 'aws/apps/orders/**'
 
 jobs:
   lint-and-test:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/orders
+        working-directory: aws/apps/orders
 
     steps:
       - name: Checkout code
@@ -28,7 +28,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: apps/orders/package-lock.json
+          cache-dependency-path: aws/apps/orders/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -48,5 +48,5 @@ jobs:
       - name: Upload coverage reports
         uses: codecov/codecov-action@v4
         with:
-          files: ./apps/orders/coverage/lcov.info
+          files: ./aws/apps/orders/coverage/lcov.info
           flags: orders-service

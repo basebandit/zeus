@@ -4,12 +4,12 @@ on:
   push:
     branches: [main]
     paths:
-      - "infrastructure/**"
-      - ".github/workflows/terraform.yml"
+      - "aws/infrastructure/**"
+      - ".github/workflows/aws-terraform.yml"
   pull_request:
     paths:
-      - "infrastructure/**"
-      - ".github/workflows/terraform.yml"
+      - "aws/infrastructure/**"
+      - ".github/workflows/aws-terraform.yml"
 
 permissions:
   contents: read
@@ -22,10 +22,10 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "~> 1.10"
-      - run: terraform fmt -check -recursive infrastructure
+      - run: terraform fmt -check -recursive aws/infrastructure
       - uses: terraform-linters/setup-tflint@v4
       - run: tflint --init
-      - run: tflint --recursive --chdir=infrastructure
+      - run: tflint --recursive --chdir=aws/infrastructure
 
   validate:
     runs-on: ubuntu-latest
@@ -36,7 +36,7 @@ jobs:
           terraform_version: "~> 1.10"
       - name: Validate roots and modules
         run: |
-          for dir in $(find infrastructure -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' | sort -u); do
+          for dir in $(find aws/infrastructure -name '*.tf' -not -path '*/.terraform/*' -printf '%h\n' | sort -u); do
             terraform -chdir="$dir" init -backend=false -input=false >/dev/null
             terraform -chdir="$dir" validate
           done
@@ -48,6 +48,6 @@ jobs:
       - uses: aquasecurity/trivy-action@master
         with:
           scan-type: config
-          scan-ref: infrastructure
+          scan-ref: aws/infrastructure
           severity: HIGH,CRITICAL
           exit-code: "1"

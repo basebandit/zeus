@@ -5,18 +5,18 @@ repos:
     rev: v4.4.0
     hooks:
       - id: trailing-whitespace
-        files: ^apps/
+        files: ^aws/apps/
       - id: end-of-file-fixer
-        files: ^apps/
+        files: ^aws/apps/
       - id: check-yaml
-        files: ^apps/
+        files: ^aws/apps/
       - id: check-toml
-        files: ^apps/
+        files: ^aws/apps/
       # ArgoCD manifests (plain YAML). Helm chart templates are excluded — their
       # Go-template syntax isn't valid YAML; `helm lint` covers those in CI.
       - id: check-yaml
         name: check-yaml (argocd manifests)
-        files: ^charts/argocd/(apps|platform|install)/.*\.ya?ml$
+        files: ^aws/charts/argocd/(apps|platform|install)/.*\.ya?ml$
         exclude: /templates/
         args: ["--allow-multiple-documents"]
 
@@ -37,27 +37,27 @@ repos:
       - id: ruff
         name: 'ruff (payments)'
         args: ["--fix"]
-        files: ^apps/payments/.*\.py$
+        files: ^aws/apps/payments/.*\.py$
 
   - repo: https://github.com/psf/black
     rev: 24.4.2
     hooks:
       - id: black
         name: 'black (payments)'
-        files: ^apps/payments/.*\.py$
+        files: ^aws/apps/payments/.*\.py$
 
   - repo: local
     hooks:
       - id: mypy-payments
         name: 'mypy (payments)'
-        entry: bash -c 'cd apps/payments && uv run mypy .'
+        entry: bash -c 'cd aws/apps/payments && uv run mypy .'
         language: system
-        files: ^apps/payments/.*\.py$
+        files: ^aws/apps/payments/.*\.py$
         require_serial: true
 
       - id: commitizen-check
         name: commitizen check commit message
-        entry: bash -c 'cd apps/payments && uv run cz check --commit-msg-file "$1"' _
+        entry: bash -c 'cd aws/apps/payments && uv run cz check --commit-msg-file "$1"' _
         language: system
         stages: [commit-msg]
         pass_filenames: true 
