@@ -66,7 +66,7 @@ bootstraps Argo CD, which syncs the apps from `charts/` on `main`.
 | prod | `117272618910` | Workloads | (not provisioned yet) |
 
 **Human user:** IAM Identity Center user `bootstrap_admin`, with the `AdministratorAccess`
-permission set on every account. **CI:** GitHub Actions via OIDC (see `bootstrap/provisioning-access`).
+permission set on every account. **CI:** GitHub Actions via OIDC (see `bootstrap/04-provisioning-access`).
 
 AWS CLI profiles (`~/.aws/config`). One SSO session, one profile per account you run Terraform as:
 
@@ -112,17 +112,17 @@ Each step depends on the one before it. All paths are under `infrastructure/`.
 
 | # | Folder | Run as | Lands in | State | Status |
 |---|--------|--------|----------|-------|--------|
-| 1 | `bootstrap/organisation` | `zeus-admin` (provider `profile`) | admin | local | applied |
-| 2 | `bootstrap/identity-center` | `zeus-admin` (provider `profile`) | admin | local | applied |
-| 3 | `bootstrap/shared-infra` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local | applied |
-| 4 | `bootstrap/provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | not applied |
+| 1 | `bootstrap/01-organisation` | `zeus-admin` (provider `profile`) | admin | local | applied |
+| 2 | `bootstrap/02-identity-center` | `zeus-admin` (provider `profile`) | admin | local | applied |
+| 3 | `bootstrap/03-terraform-backend` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local | applied |
+| 4 | `bootstrap/04-provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | not applied |
 | 5 | `environments/shared-services` | `AWS_PROFILE=zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local (S3 backend commented out) | not applied |
 | 6 | `environments/dev` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | not applied |
 | 7 | `environments/dev/argocd` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/argocd/terraform.tfstate` | not applied |
 
 ```bash
 # Steps 1–4: the provider picks the zeus-admin profile itself
-cd infrastructure/bootstrap/organisation && terraform init && terraform apply
+cd infrastructure/bootstrap/01-organisation && terraform init && terraform apply
 
 # Step 5: no profile in the provider, so set it
 cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-admin terraform init && AWS_PROFILE=zeus-admin terraform apply
