@@ -7,7 +7,7 @@ variable "aws_region" {
 variable "aws_profile" {
   description = "AWS CLI/SSO profile for the management account."
   type        = string
-  default     = "bootstrap_admin"
+  default     = "zeus-admin"
 }
 
 variable "identity_center_username" {
