@@ -3,11 +3,11 @@ name: Lint & Test - Payments
 on:
   push:
     paths:
-      - "apps/payments/**"
+      - "aws/apps/payments/**"
     branches: [main]
   pull_request:
     paths:
-      - "apps/payments/**"
+      - "aws/apps/payments/**"
     types:
       - opened
       - synchronize
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/payments
+        working-directory: aws/apps/payments
 
     steps:
       - name: ⬇️ Checkout code
@@ -54,4 +54,4 @@ jobs:
         run: uv run pytest --maxfail=1 --disable-warnings -v
 
       - name: 📊 Generate coverage report
-        run: uv run pytest --cov=apps/payments --cov-report=xml
+        run: uv run pytest --cov=aws/apps/payments --cov-report=xml

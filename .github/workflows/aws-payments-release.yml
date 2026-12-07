@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: apps/payments
+        working-directory: aws/apps/payments
 
     steps:
       - name: ⬇️ Checkout code
@@ -55,4 +55,4 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: Payments ${{ github.ref_name }}
-          body_path: apps/payments/CHANGELOG.md
+          body_path: aws/apps/payments/CHANGELOG.md

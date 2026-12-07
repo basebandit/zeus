@@ -44,7 +44,7 @@ projects:
         kind: "*"
 
 applications:
-  # app-of-apps: applies the real Application manifests under charts/argocd/platform/.
+  # app-of-apps: applies the real Application manifests under aws/charts/argocd/platform/.
   # recurse=false keeps it to the top-level *.yaml (skips the cluster-secret-store chart dir).
   platform-root:
     namespace: argocd
@@ -54,7 +54,7 @@ applications:
     source:
       repoURL: "git@github.com:basebandit/zeus.git"
       targetRevision: main
-      path: charts/argocd/platform
+      path: aws/charts/argocd/platform
       directory:
         recurse: false
         include: "*.yaml"
@@ -69,7 +69,7 @@ applications:
         - ServerSideApply=true
 
 applicationsets:
-  # One Application per file in charts/argocd/apps/. Files are env-agnostic
+  # One Application per file in aws/charts/argocd/apps/. Files are env-agnostic
   # (name/namespace/path); this dev ApplicationSet supplies the env-specific
   # bits: values-dev.yaml, the dev ECR registry, repo, and revision.
   dev-apps:
@@ -81,7 +81,7 @@ applicationsets:
           repoURL: "git@github.com:basebandit/zeus.git"
           revision: main
           files:
-            - path: charts/argocd/apps/*.yaml
+            - path: aws/charts/argocd/apps/*.yaml
     # Never let the generator delete Applications or their workloads: if the
     # files path stops matching (e.g. a repo restructure), apps are kept.
     syncPolicy:
