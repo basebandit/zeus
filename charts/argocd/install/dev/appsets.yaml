@@ -82,6 +82,11 @@ applicationsets:
           revision: main
           files:
             - path: charts/argocd/apps/*.yaml
+    # Never let the generator delete Applications or their workloads: if the
+    # files path stops matching (e.g. a repo restructure), apps are kept.
+    syncPolicy:
+      applicationsSync: create-update
+      preserveResourcesOnDeletion: true
     template:
       metadata:
         name: "dev-{{ .name }}"
