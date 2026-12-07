@@ -1,12 +1,18 @@
-resource "aws_ssoadmin_account_assignment" "admin" {
+
+resource "aws_ssoadmin_account_assignment" "platform_admins" {
   for_each = var.account_ids
 
-  instance_arn       = tolist(data.aws_ssoadmin_instances.this.arns)[0]
+  instance_arn       = local.instance_arn
   permission_set_arn = data.aws_ssoadmin_permission_set.admin.arn
 
-  principal_id   = data.aws_identitystore_user.admin.user_id
-  principal_type = "USER"
+  principal_id   = aws_identitystore_group.platform_admins.group_id
+  principal_type = "GROUP"
 
   target_id   = each.value
   target_type = "AWS_ACCOUNT"
+
+  # Removing an entry (especially "admin") would revoke access. Comment it if admin group has more that one member
+  lifecycle {
+    prevent_destroy = true
+  }
 }
