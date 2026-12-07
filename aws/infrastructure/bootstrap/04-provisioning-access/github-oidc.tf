@@ -29,7 +29,7 @@ resource "aws_iam_role" "github_actions_terraform_shared_services" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = local.github_branch_subjects
+            "token.actions.githubusercontent.com:sub" = local.github_environment_subjects["shared-services"]
           }
         }
       }
@@ -42,6 +42,40 @@ resource "aws_iam_role_policy_attachment" "github_actions_shared_services_admin"
 
   role       = aws_iam_role.github_actions_terraform_shared_services.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+resource "aws_iam_role" "github_actions_terraform_plan_shared_services" {
+  provider = aws.shared_services
+
+  name        = "GitHubActionsTerraformPlanRole"
+  description = "Plan role assumed by GitHub Actions to run terraform plan on pull requests in shared-services (read-only)."
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowGitHubActionsPullRequests"
+        Effect = "Allow"
+        Principal = {
+          Federated = aws_iam_openid_connect_provider.github_shared_services.arn
+        }
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Condition = {
+          StringEquals = {
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:sub" = local.github_pull_request_subject
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_plan_shared_services_readonly" {
+  provider = aws.shared_services
+
+  role       = aws_iam_role.github_actions_terraform_plan_shared_services.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
 resource "aws_iam_openid_connect_provider" "github_dev" {
