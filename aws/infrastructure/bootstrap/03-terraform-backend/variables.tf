@@ -19,6 +19,11 @@ variable "state_bucket_name" {
   type        = string
 }
 
+variable "state_access_accounts" {
+  description = "Env name => account ID. Each account gets read/write on <env>/* in the state bucket"
+  type        = map(string)
+  default     = {}
+}
 variable "cloudtrail_logs_bucket_name" {
   description = "Name of the CloudTrail logs bucket."
   type        = string
