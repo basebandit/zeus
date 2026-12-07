@@ -15,3 +15,9 @@ output "github_actions_terraform_apply_role_arns" {
     prod            = aws_iam_role.github_actions_terraform_prod.arn
   }
 }
+
+output "github_actions_terraform_plan_role_arns" {
+  value = {
+    dev = aws_iam_role.github_actions_terraform_plan_dev.arn
+  }
+}
