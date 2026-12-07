@@ -11,8 +11,8 @@ resource "aws_iam_openid_connect_provider" "github_shared_services" {
 resource "aws_iam_role" "github_actions_terraform_shared_services" {
   provider = aws.shared_services
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in shared-services."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in shared-services."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -57,8 +57,8 @@ resource "aws_iam_openid_connect_provider" "github_dev" {
 resource "aws_iam_role" "github_actions_terraform_dev" {
   provider = aws.dev
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in dev."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in dev."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -103,8 +103,8 @@ resource "aws_iam_openid_connect_provider" "github_staging" {
 resource "aws_iam_role" "github_actions_terraform_staging" {
   provider = aws.staging
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in staging."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in staging."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -149,8 +149,8 @@ resource "aws_iam_openid_connect_provider" "github_prod" {
 resource "aws_iam_role" "github_actions_terraform_prod" {
   provider = aws.prod
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in prod."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in prod."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"

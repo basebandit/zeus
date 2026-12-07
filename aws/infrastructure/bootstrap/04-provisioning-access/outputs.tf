@@ -7,7 +7,7 @@ output "terraform_execution_role_arns" {
   }
 }
 
-output "github_actions_terraform_role_arns" {
+output "github_actions_terraform_apply_role_arns" {
   value = {
     shared_services = aws_iam_role.github_actions_terraform_shared_services.arn
     dev             = aws_iam_role.github_actions_terraform_dev.arn

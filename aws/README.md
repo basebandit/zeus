@@ -140,8 +140,8 @@ After step 7, Argo CD syncs `charts/argocd/platform` (app-of-apps) and one Appli
 > before any move or cleanup; losing it means Terraform forgets the org and accounts.
 
 > ⚠️ **Access notes:**
-> - The state bucket lives in **shared**. Dev-account credentials (the CI role
->   `GitHubActionsTerraformRole` or `zeus-dev`) reach it only through the bucket policy in
+> - The state bucket lives in **shared**. Dev-account credentials (the CI apply and plan roles
+>   `GitHubActionsTerraformApplyRole`, `GitHubActionsTerraformPlanRole` or `zeus-dev`) reach it only through the bucket policy in
 >   `bootstrap/03-terraform-backend` (`state_access_accounts`). Add an account there before its first `init`.
 > - GitHub OIDC providers and CI roles are owned by `bootstrap/04-provisioning-access` only.
 
