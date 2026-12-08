@@ -1,11 +1,11 @@
 variable "aws_region" {
   description = "AWS region."
   type        = string
-  default     = "eu-central-1"
+  default     = "eu-west-1"
 }
 
 variable "shared_services_account_id" {
-  description = "AWS account ID of the shared-services member account. Get from: cd management && terraform output shared_services_account_id"
+  description = "AWS account ID of the shared-services member account. Used to guard against applying in the wrong account."
   type        = string
 }
 

@@ -1,9 +1,7 @@
+# Credentials come from the caller: the GitHub Actions role in CI, the zeus-shared SSO profile locally.
 provider "aws" {
-  region = local.region
-
-  assume_role {
-    role_arn = "arn:aws:iam::${var.shared_services_account_id}:role/OrganizationAccountAccessRole"
-  }
+  region              = local.region
+  allowed_account_ids = [var.shared_services_account_id]
 }
 
 terraform {
@@ -15,11 +13,4 @@ terraform {
       version = "~> 5.49"
     }
   }
-
-  # backend "s3" {
-  #   bucket       = "basebandit-terraform-state-<management-account-id>"
-  #   key          = "environments/shared-services/terraform.tfstate"
-  #   region       = "eu-central-1"
-  #   use_lockfile = true
-  # }
 }

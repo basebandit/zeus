@@ -30,8 +30,3 @@ variable "github_repository" {
   type        = string
 }
 
-variable "github_branches" {
-  description = "GitHub branches allowed to assume the GitHub Actions role."
-  type        = list(string)
-  default     = ["main"]
-}

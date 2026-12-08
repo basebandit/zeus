@@ -1,6 +1,6 @@
 replicaCount: 1
 image:
-  repository: 060309844053.dkr.ecr.eu-central-1.amazonaws.com/payments
+  repository: 060309844053.dkr.ecr.eu-west-1.amazonaws.com/payments
   pullPolicy: IfNotPresent
   tag: "0.1.0"
 

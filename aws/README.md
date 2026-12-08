@@ -82,12 +82,21 @@ sso_account_id = 060309844053
 sso_role_name = AdministratorAccess
 region = eu-central-1
 
+[profile zeus-shared]
+sso_session = zeus
+sso_account_id = 890387920780
+sso_role_name = AdministratorAccess
+region = eu-west-1
+
 [profile zeus-dev]
 sso_session = zeus
 sso_account_id = 892880329567
 sso_role_name = AdministratorAccess
-region = eu-central-1
+region = eu-west-1
 ```
+
+Workloads and Terraform state run in **eu-west-1 (Ireland)**. Identity Center (SSO) stays in
+eu-central-1, so `sso_region` and the `zeus-admin` profile keep it.
 
 ```bash
 aws sso login --sso-session zeus           # one login covers every profile
@@ -116,32 +125,32 @@ Each step depends on the one before it. All paths are under `infrastructure/`.
 | 2 | `bootstrap/02-identity-center` | `zeus-admin` (provider `profile`) | admin | local | applied |
 | 3 | `bootstrap/03-terraform-backend` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local | applied |
 | 4 | `bootstrap/04-provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | applied |
-| 5 | `environments/shared-services` | `AWS_PROFILE=zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local (S3 backend commented out) | not applied (ECR only) |
-| 6 | `environments/dev` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | not applied |
-| 7 | `environments/dev/argocd` | `AWS_PROFILE=zeus-dev` | dev | S3 `dev/argocd/terraform.tfstate` | not applied |
+| 5 | `environments/shared-services` | CI (`aws-terraform-apply.yml`, environment `shared-services`); locally `AWS_PROFILE=zeus-shared` | shared | S3 `shared-services/terraform.tfstate` | not applied (ECR only) |
+| 6 | `environments/dev` | CI (`aws-terraform-apply.yml`, environment `dev`); locally `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | not applied |
+| 7 | `environments/dev/argocd` | `AWS_PROFILE=zeus-dev` (local only: the EKS API allows only your IP) | dev | S3 `dev/argocd/terraform.tfstate` | not applied |
 
 ```bash
 # Steps 1–4: the provider picks the zeus-admin profile itself
 cd infrastructure/bootstrap/01-organisation && terraform init && terraform apply
 
-# Step 5: no profile in the provider, so set it
-cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-admin terraform init && AWS_PROFILE=zeus-admin terraform apply
+# Steps 5–6: CI plans them on pull requests and applies them on merge to main.
+# Locally (needs a zeus-shared SSO profile for account 890387920780):
+cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-shared terraform init && AWS_PROFILE=zeus-shared terraform plan
+cd infrastructure/environments/dev && AWS_PROFILE=zeus-dev terraform init && AWS_PROFILE=zeus-dev terraform plan
 
-# Steps 6–7: dev account credentials
-export AWS_PROFILE=zeus-dev
-cd infrastructure/environments/dev && terraform init && terraform apply
-cd argocd && terraform init && terraform apply
+# Step 7: local only, after CI has built the cluster
+cd infrastructure/environments/dev/argocd && AWS_PROFILE=zeus-dev terraform init && AWS_PROFILE=zeus-dev terraform apply
 ```
 
 After step 7, Argo CD syncs `charts/argocd/platform` (app-of-apps) and one Application per file in
 `charts/argocd/apps/`. Nothing else needs applying by hand; merge to `main` to deploy.
 
-> ⚠️ **Local state.** Steps 1–5 keep `terraform.tfstate` in the folder (gitignored). Back it up
+> ⚠️ **Local state.** Steps 1–4 keep `terraform.tfstate` in the folder (gitignored). Back it up
 > before any move or cleanup; losing it means Terraform forgets the org and accounts.
 
 > ⚠️ **Access notes:**
-> - The state bucket lives in **shared**. Dev-account credentials (the CI role
->   `GitHubActionsTerraformRole` or `zeus-dev`) reach it only through the bucket policy in
+> - The state bucket lives in **shared**. Dev-account credentials (the CI apply and plan roles
+>   `GitHubActionsTerraformApplyRole`, `GitHubActionsTerraformPlanRole` or `zeus-dev`) reach it only through the bucket policy in
 >   `bootstrap/03-terraform-backend` (`state_access_accounts`). Add an account there before its first `init`.
 > - GitHub OIDC providers and CI roles are owned by `bootstrap/04-provisioning-access` only.
 

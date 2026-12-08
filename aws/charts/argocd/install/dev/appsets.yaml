@@ -92,7 +92,7 @@ applicationsets:
         name: "dev-{{ .name }}"
         namespace: argocd
         annotations:
-          argocd-image-updater.argoproj.io/image-list: "{{ .name }}=892880329567.dkr.ecr.eu-central-1.amazonaws.com/{{ .name }}"
+          argocd-image-updater.argoproj.io/image-list: "{{ .name }}=892880329567.dkr.ecr.eu-west-1.amazonaws.com/{{ .name }}"
           argocd-image-updater.argoproj.io/{{ .name }}.update-strategy: semver
           argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/zeus-repo"
       spec:

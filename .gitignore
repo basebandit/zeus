@@ -5,7 +5,6 @@ terraform.tfstate.*
 .terraform.tfstate.*
 terraform.tfplan
 .terraform/
-.terraform.lock.hcl
 
 # Python (Payments service)
 __pycache__/

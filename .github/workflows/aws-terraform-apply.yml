@@ -1,0 +1,224 @@
+name: AWS Terraform
+
+# Pull requests: read-only plan per environment (GitHubActionsTerraformPlanRole).
+# Push to main: apply shared-services, then dev (GitHubActionsTerraformApplyRole).
+# Manual run: apply or destroy one environment; destroy needs the environment name typed in "confirm".
+#
+# environments/dev/argocd is not run here: the EKS API only accepts DEV_CLUSTER_PUBLIC_ACCESS_CIDRS,
+# which GitHub-hosted runners are not in. Apply it locally with AWS_PROFILE=zeus-dev.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "aws/infrastructure/environments/shared-services/**"
+      - "aws/infrastructure/environments/dev/**"
+      - "aws/infrastructure/modules/**"
+      - ".github/workflows/aws-terraform-apply.yml"
+  push:
+    branches: [main]
+    paths:
+      - "aws/infrastructure/environments/shared-services/**"
+      - "aws/infrastructure/environments/dev/**"
+      - "aws/infrastructure/modules/**"
+      - ".github/workflows/aws-terraform-apply.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment
+        type: choice
+        options: [shared-services, dev, staging, prod]
+        default: dev
+      action:
+        description: apply or destroy
+        type: choice
+        options: [apply, destroy]
+        default: apply
+      confirm:
+        description: For destroy, type the environment name
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TF_IN_AUTOMATION: "true"
+  AWS_REGION: eu-west-1
+  ACTION: ${{ inputs.action || 'apply' }}
+
+jobs:
+  plan-shared-services:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      TF_VAR_shared_services_account_id: ${{ vars.SHARED_ACCOUNT_ID }}
+      TF_VAR_dev_account_id: ${{ vars.DEV_ACCOUNT_ID }}
+      TF_VAR_staging_account_id: ${{ vars.STAGING_ACCOUNT_ID }}
+      TF_VAR_prod_account_id: ${{ vars.PROD_ACCOUNT_ID }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: aws/infrastructure/environments/shared-services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.SHARED_ACCOUNT_ID }}:role/GitHubActionsTerraformPlanRole
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+          terraform_wrapper: false
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -lock=false -no-color | tee plan.txt
+      - name: Plan summary
+        if: always()
+        run: |
+          {
+            echo "### shared-services plan"
+            echo '```'
+            grep -E '^\s+# |^Plan:|^No changes|Error' plan.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  plan-dev:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      TF_VAR_dev_account_id: ${{ vars.DEV_ACCOUNT_ID }}
+      TF_VAR_shared_account_id: ${{ vars.SHARED_ACCOUNT_ID }}
+      TF_VAR_cluster_admin_role_arn: ${{ vars.DEV_CLUSTER_ADMIN_ROLE_ARN }}
+      TF_VAR_cluster_public_access_cidrs: ${{ secrets.DEV_CLUSTER_PUBLIC_ACCESS_CIDRS }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: aws/infrastructure/environments/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEV_ACCOUNT_ID }}:role/GitHubActionsTerraformPlanRole
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+          terraform_wrapper: false
+      - run: terraform init -input=false
+      - run: terraform plan -input=false -lock=false -no-color | tee plan.txt
+      - name: Plan summary
+        if: always()
+        run: |
+          {
+            echo "### dev plan"
+            echo '```'
+            grep -E '^\s+# |^Plan:|^No changes|Error' plan.txt || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  shared-services:
+    if: >-
+      github.event_name == 'push' ||
+      (inputs.environment == 'shared-services' && (inputs.action == 'apply' || inputs.confirm == 'shared-services'))
+    runs-on: ubuntu-latest
+    environment: shared-services
+    concurrency: { group: terraform-shared-services, cancel-in-progress: false }
+    env:
+      TF_VAR_shared_services_account_id: ${{ vars.SHARED_ACCOUNT_ID }}
+      TF_VAR_dev_account_id: ${{ vars.DEV_ACCOUNT_ID }}
+      TF_VAR_staging_account_id: ${{ vars.STAGING_ACCOUNT_ID }}
+      TF_VAR_prod_account_id: ${{ vars.PROD_ACCOUNT_ID }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: aws/infrastructure/environments/shared-services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.SHARED_ACCOUNT_ID }}:role/GitHubActionsTerraformApplyRole
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+      - run: terraform init -input=false
+      - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m
+
+  dev:
+    needs: shared-services
+    if: >-
+      !cancelled() && needs.shared-services.result != 'failure' && (
+        github.event_name == 'push' ||
+        (inputs.environment == 'dev' && (inputs.action == 'apply' || inputs.confirm == 'dev'))
+      )
+    runs-on: ubuntu-latest
+    environment: dev
+    concurrency: { group: terraform-dev, cancel-in-progress: false }
+    env:
+      TF_VAR_dev_account_id: ${{ vars.DEV_ACCOUNT_ID }}
+      TF_VAR_shared_account_id: ${{ vars.SHARED_ACCOUNT_ID }}
+      TF_VAR_cluster_admin_role_arn: ${{ vars.DEV_CLUSTER_ADMIN_ROLE_ARN }}
+      TF_VAR_cluster_public_access_cidrs: ${{ secrets.DEV_CLUSTER_PUBLIC_ACCESS_CIDRS }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: aws/infrastructure/environments/dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.DEV_ACCOUNT_ID }}:role/GitHubActionsTerraformApplyRole
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+      - run: terraform init -input=false
+      - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m
+
+  # staging and prod run only by hand, once environments/staging and environments/prod are real roots.
+  staging:
+    if: inputs.environment == 'staging' && (inputs.action == 'apply' || inputs.confirm == 'staging')
+    runs-on: ubuntu-latest
+    environment: staging
+    concurrency: { group: terraform-staging, cancel-in-progress: false }
+    env:
+      TF_VAR_staging_account_id: ${{ vars.STAGING_ACCOUNT_ID }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: aws/infrastructure/environments/staging
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.STAGING_ACCOUNT_ID }}:role/GitHubActionsTerraformApplyRole
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+      - run: terraform init -input=false
+      - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m
+
+  prod:
+    if: inputs.environment == 'prod' && (inputs.action == 'apply' || inputs.confirm == 'prod')
+    runs-on: ubuntu-latest
+    environment: prod # waits for the required reviewer
+    concurrency: { group: terraform-prod, cancel-in-progress: false }
+    env:
+      TF_VAR_prod_account_id: ${{ vars.PROD_ACCOUNT_ID }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: aws/infrastructure/environments/prod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ vars.PROD_ACCOUNT_ID }}:role/GitHubActionsTerraformApplyRole
+          aws-region: ${{ env.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+      - run: terraform init -input=false
+      - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m

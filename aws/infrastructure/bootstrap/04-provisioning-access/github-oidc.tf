@@ -11,8 +11,8 @@ resource "aws_iam_openid_connect_provider" "github_shared_services" {
 resource "aws_iam_role" "github_actions_terraform_shared_services" {
   provider = aws.shared_services
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in shared-services."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in shared-services."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -29,7 +29,7 @@ resource "aws_iam_role" "github_actions_terraform_shared_services" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = local.github_branch_subjects
+            "token.actions.githubusercontent.com:sub" = local.github_environment_subjects["shared-services"]
           }
         }
       }
@@ -42,6 +42,40 @@ resource "aws_iam_role_policy_attachment" "github_actions_shared_services_admin"
 
   role       = aws_iam_role.github_actions_terraform_shared_services.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+resource "aws_iam_role" "github_actions_terraform_plan_shared_services" {
+  provider = aws.shared_services
+
+  name        = "GitHubActionsTerraformPlanRole"
+  description = "Plan role assumed by GitHub Actions to run terraform plan on pull requests in shared-services (read-only)."
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowGitHubActionsPullRequests"
+        Effect = "Allow"
+        Principal = {
+          Federated = aws_iam_openid_connect_provider.github_shared_services.arn
+        }
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Condition = {
+          StringEquals = {
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:sub" = local.github_pull_request_subject
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_plan_shared_services_readonly" {
+  provider = aws.shared_services
+
+  role       = aws_iam_role.github_actions_terraform_plan_shared_services.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
 resource "aws_iam_openid_connect_provider" "github_dev" {
@@ -57,8 +91,8 @@ resource "aws_iam_openid_connect_provider" "github_dev" {
 resource "aws_iam_role" "github_actions_terraform_dev" {
   provider = aws.dev
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in dev."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in dev."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -75,7 +109,7 @@ resource "aws_iam_role" "github_actions_terraform_dev" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = local.github_branch_subjects
+            "token.actions.githubusercontent.com:sub" = local.github_environment_subjects["dev"]
           }
         }
       }
@@ -88,6 +122,40 @@ resource "aws_iam_role_policy_attachment" "github_actions_dev_admin" {
 
   role       = aws_iam_role.github_actions_terraform_dev.name
   policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
+}
+
+resource "aws_iam_role" "github_actions_terraform_plan_dev" {
+  provider = aws.dev
+
+  name        = "GitHubActionsTerraformPlanRole"
+  description = "Plan role assumed by GitHub Actions to run terraform plan on pull requests in dev (read-only)."
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowGitHubActionsPullRequests"
+        Effect = "Allow"
+        Principal = {
+          Federated = aws_iam_openid_connect_provider.github_dev.arn
+        }
+        Action = "sts:AssumeRoleWithWebIdentity"
+        Condition = {
+          StringEquals = {
+            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+            "token.actions.githubusercontent.com:sub" = local.github_pull_request_subject
+          }
+        }
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "github_actions_plan_dev_readonly" {
+  provider = aws.dev
+
+  role       = aws_iam_role.github_actions_terraform_plan_dev.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
 }
 
 resource "aws_iam_openid_connect_provider" "github_staging" {
@@ -103,8 +171,8 @@ resource "aws_iam_openid_connect_provider" "github_staging" {
 resource "aws_iam_role" "github_actions_terraform_staging" {
   provider = aws.staging
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in staging."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in staging."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -121,7 +189,7 @@ resource "aws_iam_role" "github_actions_terraform_staging" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = local.github_branch_subjects
+            "token.actions.githubusercontent.com:sub" = local.github_environment_subjects["staging"]
           }
         }
       }
@@ -149,8 +217,8 @@ resource "aws_iam_openid_connect_provider" "github_prod" {
 resource "aws_iam_role" "github_actions_terraform_prod" {
   provider = aws.prod
 
-  name        = "GitHubActionsTerraformRole"
-  description = "Role assumed by GitHub Actions to run Terraform in prod."
+  name        = "GitHubActionsTerraformApplyRole"
+  description = "Apply role assumed by GitHub Actions to run terraform apply in prod."
 
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
@@ -167,7 +235,7 @@ resource "aws_iam_role" "github_actions_terraform_prod" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = local.github_branch_subjects
+            "token.actions.githubusercontent.com:sub" = local.github_environment_subjects["prod"]
           }
         }
       }

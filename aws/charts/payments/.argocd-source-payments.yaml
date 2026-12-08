@@ -1,7 +1,7 @@
 helm:
   parameters:
   - name: image.name
-    value: 060309844053.dkr.ecr.eu-central-1.amazonaws.com/payments
+    value: 060309844053.dkr.ecr.eu-west-1.amazonaws.com/payments
     forcestring: true
   - name: image.tag
     value: v2.1.0
