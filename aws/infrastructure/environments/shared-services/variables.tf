@@ -1,7 +1,7 @@
 variable "aws_region" {
   description = "AWS region."
   type        = string
-  default     = "eu-central-1"
+  default     = "eu-west-1"
 }
 
 variable "shared_services_account_id" {

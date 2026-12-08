@@ -82,12 +82,21 @@ sso_account_id = 060309844053
 sso_role_name = AdministratorAccess
 region = eu-central-1
 
+[profile zeus-shared]
+sso_session = zeus
+sso_account_id = 890387920780
+sso_role_name = AdministratorAccess
+region = eu-west-1
+
 [profile zeus-dev]
 sso_session = zeus
 sso_account_id = 892880329567
 sso_role_name = AdministratorAccess
-region = eu-central-1
+region = eu-west-1
 ```
+
+Workloads and Terraform state run in **eu-west-1 (Ireland)**. Identity Center (SSO) stays in
+eu-central-1, so `sso_region` and the `zeus-admin` profile keep it.
 
 ```bash
 aws sso login --sso-session zeus           # one login covers every profile
