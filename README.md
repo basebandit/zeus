@@ -6,7 +6,7 @@ app in Go, Java, Python and TypeScript. A Google Cloud version is in progress.
 ## What it shows
 
 - **Accounts as code:** AWS Organization and IAM Identity Center in Terraform
-- **Keyless CI:** GitHub Actions plans on pull requests and applies on merge, using OIDC
+- **Keyless CI:** GitHub Actions plans on pull requests and applies only on a manual, approved run, using OIDC
 - **GitOps:** Argo CD app-of-apps with Image Updater
 - **Workload security:** EKS Pod Identity, and secrets from AWS Secrets Manager through External Secrets
 - **Event-driven services:** an order saga over RabbitMQ, with compensation when stock or payment fails
@@ -15,7 +15,7 @@ app in Go, Java, Python and TypeScript. A Google Cloud version is in progress.
 
 | Cloud | README | What | Status |
 |-------|--------|------|--------|
-| AWS | [aws/README.md](aws/README.md) | Original platform: services (RabbitMQ, Postgres, ECR), Helm charts + Argo CD, Terraform (multi-account Organization, EKS) | Accounts and CI access applied; dev cluster not currently running |
+| AWS | [aws/README.md](aws/README.md) | Original platform: services (RabbitMQ, Postgres, ECR), Helm charts + Argo CD, Terraform (multi-account Organization, EKS) | Accounts and CI access applied; dev cluster applied 2026-12-08, current state unverified |
 | GCP | [gcp/README.md](gcp/README.md) | Rebuild: refactored services (Pub/Sub, Workload Identity, FCM), Terraform, Argo CD deploy config | In progress, not on `main` yet |
 
 ## Start here

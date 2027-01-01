@@ -1,21 +1,14 @@
 name: AWS Terraform
 
 # Pull requests: read-only plan per environment (GitHubActionsTerraformPlanRole).
-# Push to main: apply shared-services, then dev (GitHubActionsTerraformApplyRole).
-# Manual run: apply or destroy one environment; destroy needs the environment name typed in "confirm".
+# Merging applies nothing. Manual run: apply or destroy one environment (GitHubActionsTerraformApplyRole);
+# it waits for the environment's required reviewer, and destroy needs the environment name typed in "confirm".
 #
 # environments/dev/argocd is not run here: the EKS API only accepts DEV_CLUSTER_PUBLIC_ACCESS_CIDRS,
 # which GitHub-hosted runners are not in. Apply it locally with AWS_PROFILE=zeus-dev.
 
 on:
   pull_request:
-    branches: [main]
-    paths:
-      - "aws/infrastructure/environments/shared-services/**"
-      - "aws/infrastructure/environments/dev/**"
-      - "aws/infrastructure/modules/**"
-      - ".github/workflows/aws-terraform-apply.yml"
-  push:
     branches: [main]
     paths:
       - "aws/infrastructure/environments/shared-services/**"
@@ -118,11 +111,9 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   shared-services:
-    if: >-
-      github.event_name == 'push' ||
-      (inputs.environment == 'shared-services' && (inputs.action == 'apply' || inputs.confirm == 'shared-services'))
+    if: inputs.environment == 'shared-services' && (inputs.action == 'apply' || inputs.confirm == 'shared-services')
     runs-on: ubuntu-latest
-    environment: shared-services
+    environment: shared-services # waits for the required reviewer
     concurrency: { group: terraform-shared-services, cancel-in-progress: false }
     env:
       TF_VAR_shared_services_account_id: ${{ secrets.SHARED_ACCOUNT_ID }}
@@ -146,14 +137,9 @@ jobs:
       - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m
 
   dev:
-    needs: shared-services
-    if: >-
-      !cancelled() && needs.shared-services.result != 'failure' && (
-        github.event_name == 'push' ||
-        (inputs.environment == 'dev' && (inputs.action == 'apply' || inputs.confirm == 'dev'))
-      )
+    if: inputs.environment == 'dev' && (inputs.action == 'apply' || inputs.confirm == 'dev')
     runs-on: ubuntu-latest
-    environment: dev
+    environment: dev # waits for the required reviewer
     concurrency: { group: terraform-dev, cancel-in-progress: false }
     env:
       TF_VAR_dev_account_id: ${{ secrets.DEV_ACCOUNT_ID }}
@@ -180,7 +166,7 @@ jobs:
   staging:
     if: inputs.environment == 'staging' && (inputs.action == 'apply' || inputs.confirm == 'staging')
     runs-on: ubuntu-latest
-    environment: staging
+    environment: staging # waits for the required reviewer
     concurrency: { group: terraform-staging, cancel-in-progress: false }
     env:
       TF_VAR_staging_account_id: ${{ secrets.STAGING_ACCOUNT_ID }}

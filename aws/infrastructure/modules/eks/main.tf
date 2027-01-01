@@ -48,6 +48,11 @@ resource "aws_eks_cluster" "this" {
     resources = ["secrets"]
   }
 
+  # Auto-upgrade at end of standard support instead of paying the extended support rate.
+  upgrade_policy {
+    support_type = "STANDARD"
+  }
+
   access_config {
     authentication_mode                         = "API"
     bootstrap_cluster_creator_admin_permissions = true

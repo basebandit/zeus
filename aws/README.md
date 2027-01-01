@@ -47,7 +47,7 @@ also has its own `docker-compose.yml` and `README.md` for isolated development.
 ## ☁️ Platform (Terraform + Argo CD)
 
 **Status:** the AWS Organization, Identity Center, state backend and CI access are applied. The dev
-cluster is defined in code and not currently running; see [Run order](#-run-order).
+cluster was applied on 2026-12-08 and its current state is unverified; see [Run order](#-run-order).
 
 Terraform builds a multi-account AWS Organization, then an EKS cluster in the dev account, then
 bootstraps Argo CD, which syncs the apps from `charts/` on `main`.
@@ -127,8 +127,8 @@ Each step depends on the one before it. All paths are under `infrastructure/`.
 | 2 | `bootstrap/02-identity-center` | `zeus-admin` (provider `profile`) | admin | local | applied |
 | 3 | `bootstrap/03-terraform-backend` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared | local | applied |
 | 4 | `bootstrap/04-provisioning-access` | `zeus-admin` → assumes `OrganizationAccountAccessRole` | shared, dev, staging, prod | local | applied |
-| 5 | `environments/shared-services` | CI (`aws-terraform-apply.yml`, environment `shared-services`); locally `AWS_PROFILE=zeus-shared` | shared | S3 `shared-services/terraform.tfstate` | not applied (ECR only) |
-| 6 | `environments/dev` | CI (`aws-terraform-apply.yml`, environment `dev`); locally `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | not applied |
+| 5 | `environments/shared-services` | CI (`aws-terraform-apply.yml`, environment `shared-services`); locally `AWS_PROFILE=zeus-shared` | shared | S3 `shared-services/terraform.tfstate` | applied 2026-12-08 (ECR only) |
+| 6 | `environments/dev` | CI (`aws-terraform-apply.yml`, environment `dev`); locally `AWS_PROFILE=zeus-dev` | dev | S3 `dev/terraform.tfstate` | applied 2026-12-08, unverified since |
 | 7 | `environments/dev/argocd` | `AWS_PROFILE=zeus-dev` (local only: the EKS API allows only your IP) | dev | S3 `dev/argocd/terraform.tfstate` | not applied |
 
 ```bash
@@ -137,7 +137,8 @@ cd infrastructure/bootstrap/01-organisation && terraform init && terraform apply
 
 export TF_STATE_BUCKET=zeus-tfstate-<SHARED_ACCOUNT_ID>   # steps 5–7: state bucket, not stored in git
 
-# Steps 5–6: CI plans them on pull requests and applies them on merge to main.
+# Steps 5–6: CI plans them on pull requests. Applying is a manual run of
+# aws-terraform-apply.yml that waits for approval; merging applies nothing.
 # Locally (needs a zeus-shared SSO profile for account <SHARED_ACCOUNT_ID>):
 cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-shared terraform init -backend-config="bucket=$TF_STATE_BUCKET" && AWS_PROFILE=zeus-shared terraform plan
 cd infrastructure/environments/dev && AWS_PROFILE=zeus-dev terraform init -backend-config="bucket=$TF_STATE_BUCKET" && AWS_PROFILE=zeus-dev terraform plan
@@ -147,7 +148,7 @@ cd infrastructure/environments/dev/argocd && AWS_PROFILE=zeus-dev terraform init
 ```
 
 After step 7, Argo CD syncs `charts/argocd/platform` (app-of-apps) and one Application per file in
-`charts/argocd/apps/`. Nothing else needs applying by hand; merge to `main` to deploy.
+`charts/argocd/apps/`. After that, merging to `main` deploys app changes; infrastructure always needs a manual run.
 
 > ⚠️ **Local state.** Steps 1–4 keep `terraform.tfstate` in the folder (gitignored). Back it up
 > before any move or cleanup; losing it means Terraform forgets the org and accounts.
