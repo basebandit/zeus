@@ -1,4 +1,4 @@
-# argocd-apps chart values, installed by Terraform. Creates the projects, the
+# argocd-apps chart values, installed by Terraform (templatefile: sets ecr_registry). Creates the projects, the
 # platform app-of-apps, and the dev-apps ApplicationSet. See ../../README.md.
 
 projects:
@@ -68,6 +68,46 @@ applications:
       syncOptions:
         - ServerSideApply=true
 
+  # Here rather than in platform/ because Terraform fills in the registry host.
+  dev-image-updater:
+    namespace: argocd
+    finalizers:
+      - resources-finalizer.argocd.argoproj.io
+    project: dev-platform
+    source:
+      repoURL: https://argoproj.github.io/argo-helm
+      chart: argocd-image-updater
+      targetRevision: 0.12.3
+      helm:
+        # Same-account registry (images replicate here); Pod Identity grants ECR read.
+        values: |
+          serviceAccount:
+            name: argocd-image-updater
+          authScripts:
+            enabled: true
+            scripts:
+              auth.sh: |
+                #!/bin/sh
+                aws ecr --region eu-west-1 get-authorization-token --output text --query 'authorizationData[].authorizationToken' | base64 -d
+          config:
+            registries:
+              - name: ECR
+                api_url: https://${ecr_registry}
+                prefix: ${ecr_registry}
+                ping: yes
+                insecure: no
+                credentials: ext:/scripts/auth.sh
+                credsexpire: 10h
+    destination:
+      server: https://kubernetes.default.svc
+      namespace: argocd
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+      syncOptions:
+        - ServerSideApply=true
+
 applicationsets:
   # One Application per file in aws/charts/argocd/apps/. Files are env-agnostic
   # (name/namespace/path); this dev ApplicationSet supplies the env-specific
@@ -92,7 +132,7 @@ applicationsets:
         name: "dev-{{ .name }}"
         namespace: argocd
         annotations:
-          argocd-image-updater.argoproj.io/image-list: "{{ .name }}=892880329567.dkr.ecr.eu-west-1.amazonaws.com/{{ .name }}"
+          argocd-image-updater.argoproj.io/image-list: "{{ .name }}=${ecr_registry}/{{ .name }}"
           argocd-image-updater.argoproj.io/{{ .name }}.update-strategy: semver
           argocd-image-updater.argoproj.io/write-back-method: "git:secret:argocd/zeus-repo"
       spec:
@@ -104,6 +144,9 @@ applicationsets:
           helm:
             valueFiles:
               - values-dev.yaml
+            values: |
+              image:
+                repository: ${ecr_registry}/{{ .name }}
         destination:
           server: https://kubernetes.default.svc
           namespace: "{{ .namespace }}"

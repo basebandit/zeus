@@ -6,7 +6,7 @@ variable "cluster_name" {
 variable "cluster_version" {
   type        = string
   description = "Kubernetes version for the EKS control plane and node group."
-  default     = "1.32"
+  default     = "1.36"
 }
 
 variable "subnet_ids" {

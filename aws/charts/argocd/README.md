@@ -22,10 +22,12 @@ Terraform (infrastructure/environments/dev/argocd)
   └─ installs argocd-apps chart  (values: install/dev/appsets.yaml)
         ├─ AppProjects:  dev-platform, dev-apps
         ├─ Application:  platform-root   (app-of-apps over platform/*.yaml)
+        ├─ Application:  dev-image-updater (needs the ECR registry host)
         └─ ApplicationSet: dev-apps      (one Application per apps/*.yaml)
 ```
 
-Terraform only renders `install/dev/appsets.yaml` (one Terraform→Helm hop). From
+Terraform only renders `install/dev/appsets.yaml` (one Terraform→Helm hop) and
+fills in `ecr_registry`, so no account ID is stored in git. From
 there ArgoCD owns everything; there is no further templating indirection.
 
 ## Two categories

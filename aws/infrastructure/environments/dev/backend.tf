@@ -1,6 +1,6 @@
 terraform {
+  # bucket is passed at init: -backend-config="bucket=<state bucket>"
   backend "s3" {
-    bucket       = "zeus-tfstate-890387920780"
     key          = "dev/terraform.tfstate"
     region       = "eu-west-1"
     encrypt      = true

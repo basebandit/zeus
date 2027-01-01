@@ -24,6 +24,8 @@ data "aws_secretsmanager_secret_version" "zeus_repo_config" {
   secret_id = "${data.terraform_remote_state.cluster.outputs.argocd_secrets_path_prefix}/zeus-repo-config"
 }
 
+data "aws_caller_identity" "current" {}
+
 locals {
   charts   = "${path.module}/../../../../charts/argocd"
   repo_cfg = jsondecode(data.aws_secretsmanager_secret_version.zeus_repo_config.secret_string)
@@ -39,6 +41,7 @@ module "argocd" {
 
   argocd_values_file      = "${local.charts}/install/dev/argocd-values.yaml"
   argocd_apps_values_file = "${local.charts}/install/dev/appsets.yaml"
+  ecr_registry            = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com"
 
   repo_url             = local.repo_cfg.url
   repo_ssh_private_key = local.repo_cfg.sshPrivateKey
