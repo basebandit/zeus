@@ -1,11 +1,22 @@
 # Zeus
 
-Microservices e-commerce platform, deployed on two clouds side by side.
+A multi-account AWS platform built with Terraform, EKS and Argo CD, running an event-driven e-commerce
+app in Go, Java, Python and TypeScript. A Google Cloud version is in progress.
+
+## What it shows
+
+- **Accounts as code:** AWS Organization and IAM Identity Center in Terraform
+- **Keyless CI:** GitHub Actions plans on pull requests and applies on merge, using OIDC
+- **GitOps:** Argo CD app-of-apps with Image Updater
+- **Workload security:** EKS Pod Identity, and secrets from AWS Secrets Manager through External Secrets
+- **Event-driven services:** an order saga over RabbitMQ, with compensation when stock or payment fails
+
+## Status
 
 | Cloud | README | What | Status |
 |-------|--------|------|--------|
-| AWS | [aws/README.md](aws/README.md) | Original platform: services (RabbitMQ, Postgres, ECR), Helm charts + Argo CD, Terraform (multi-account Organization, EKS) | Live |
-| GCP | [gcp/README.md](gcp/README.md) | Rebuild: refactored services (Pub/Sub, Workload Identity, FCM), Terraform, Argo CD deploy config | In progress |
+| AWS | [aws/README.md](aws/README.md) | Original platform: services (RabbitMQ, Postgres, ECR), Helm charts + Argo CD, Terraform (multi-account Organization, EKS) | Accounts and CI access applied; dev cluster not currently running |
+| GCP | [gcp/README.md](gcp/README.md) | Rebuild: refactored services (Pub/Sub, Workload Identity, FCM), Terraform, Argo CD deploy config | In progress, not on `main` yet |
 
 ## Start here
 
@@ -16,7 +27,7 @@ Microservices e-commerce platform, deployed on two clouds side by side.
 ## Repository layout
 
 ```
-.github/workflows/   CI: aws-*.yml and gcp-*.yml, path-filtered to their tree; pre-commit.yml is repo-wide
+.github/workflows/   CI: aws-*.yml, path-filtered to aws/; pre-commit.yml is repo-wide
 aws/                 everything deployed on AWS (apps, charts, infrastructure, docs, tests)
-gcp/                 everything deployed on GCP
+gcp/                 GCP version (in progress)
 ```

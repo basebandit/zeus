@@ -1,14 +1,14 @@
 # Zeus — Event-Driven E-commerce on EKS (GitOps)
 
 This repository contains both the **platform** (an Amazon EKS cluster provisioned with Terraform and
-bootstrapped with ArgoCD for GitOps) and the **e-commerce application** it runs: a set of
+bootstrapped with Argo CD for GitOps) and the **e-commerce application** it runs: a set of
 event-driven microservices plus a TanStack Start storefront.
 
 ---
 
 ## 🛍️ E-commerce Application (`apps/`)
 
-A polyglot, event-driven shop. Services communicate over a shared **RabbitMQ** thttps://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fbasebandit%2Fzeus%2Fpull%2Fnew%2Ffeat%2Fgcp-platform-labopic exchange
+A polyglot, event-driven shop. Services communicate over a shared **RabbitMQ** topic exchange
 (`basebandit.events`) and coordinate an order **saga** (currently event-choreographed; see
 [`apps/orders/SAGA_PATTERN.md`](apps/orders/SAGA_PATTERN.md), with a planned migration to Temporal).
 
@@ -44,7 +44,10 @@ also has its own `docker-compose.yml` and `README.md` for isolated development.
 
 ---
 
-## ☁️ Platform (Terraform + ArgoCD)
+## ☁️ Platform (Terraform + Argo CD)
+
+**Status:** the AWS Organization, Identity Center, state backend and CI access are applied. The dev
+cluster is defined in code and not currently running; see [Run order](#-run-order).
 
 Terraform builds a multi-account AWS Organization, then an EKS cluster in the dev account, then
 bootstraps Argo CD, which syncs the apps from `charts/` on `main`.
@@ -59,38 +62,37 @@ bootstraps Argo CD, which syncs the apps from `charts/` on `main`.
 
 | Account | ID | OU | Holds |
 |---------|----|----|-------|
-| admin (management) | `060309844053` | Root | Organization, IAM Identity Center, budgets |
-| shared | `890387920780` | Infrastructure | Terraform state bucket `zeus-tfstate-890387920780`, CloudTrail logs, ECR |
-| dev | `892880329567` | Workloads | EKS cluster, Argo CD, apps |
-| staging | `026847072540` | Workloads | (not provisioned yet) |
-| prod | `117272618910` | Workloads | (not provisioned yet) |
+| admin (management) | `<ADMIN_ACCOUNT_ID>` | Root | Organization, IAM Identity Center, budgets |
+| shared | `<SHARED_ACCOUNT_ID>` | Infrastructure | Terraform state bucket `zeus-tfstate-<SHARED_ACCOUNT_ID>`, CloudTrail logs, ECR |
+| dev | `<DEV_ACCOUNT_ID>` | Workloads | EKS cluster, Argo CD, apps |
+| staging | `<STAGING_ACCOUNT_ID>` | Workloads | (not provisioned yet) |
+| prod | `<PROD_ACCOUNT_ID>` | Workloads | (not provisioned yet) |
 
-**Human user:** IAM Identity Center user `bootstrap_admin`, with the `AdministratorAccess`
-permission set on every account. **CI:** GitHub Actions via OIDC (see `bootstrap/04-provisioning-access`).
+**Human access:** through IAM Identity Center (SSO). **CI:** GitHub Actions via OIDC (see `bootstrap/04-provisioning-access`).
 
 AWS CLI profiles (`~/.aws/config`). One SSO session, one profile per account you run Terraform as:
 
 ```ini
 [sso-session zeus]
-sso_start_url = https://d-99674bfc45.awsapps.com/start
+sso_start_url = https://<YOUR_SSO_PORTAL>.awsapps.com/start
 sso_region = eu-central-1
 sso_registration_scopes = sso:account:access
 
 [profile zeus-admin]
 sso_session = zeus
-sso_account_id = 060309844053
+sso_account_id = <ADMIN_ACCOUNT_ID>
 sso_role_name = AdministratorAccess
 region = eu-central-1
 
 [profile zeus-shared]
 sso_session = zeus
-sso_account_id = 890387920780
+sso_account_id = <SHARED_ACCOUNT_ID>
 sso_role_name = AdministratorAccess
 region = eu-west-1
 
 [profile zeus-dev]
 sso_session = zeus
-sso_account_id = 892880329567
+sso_account_id = <DEV_ACCOUNT_ID>
 sso_role_name = AdministratorAccess
 region = eu-west-1
 ```
@@ -109,7 +111,7 @@ aws sts get-caller-identity --profile zeus-dev  # check the account before every
 ## 🧰 Prerequisites
 
 - Terraform ≥ 1.10, AWS CLI v2, kubectl, Helm
-- IAM Identity Center enabled in the management account, with the `bootstrap_admin` user and the
+- IAM Identity Center enabled in the management account, with an admin user and the
   `AdministratorAccess` permission set created (step 2 looks them up; it does not create them)
 - A `terraform.tfvars` in each bootstrap folder (gitignored; see each folder's `variables.tf`)
 
@@ -134,7 +136,7 @@ Each step depends on the one before it. All paths are under `infrastructure/`.
 cd infrastructure/bootstrap/01-organisation && terraform init && terraform apply
 
 # Steps 5–6: CI plans them on pull requests and applies them on merge to main.
-# Locally (needs a zeus-shared SSO profile for account 890387920780):
+# Locally (needs a zeus-shared SSO profile for account <SHARED_ACCOUNT_ID>):
 cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-shared terraform init && AWS_PROFILE=zeus-shared terraform plan
 cd infrastructure/environments/dev && AWS_PROFILE=zeus-dev terraform init && AWS_PROFILE=zeus-dev terraform plan
 
@@ -172,7 +174,7 @@ Leave steps 1–3 in place unless you are closing the organization.
 
 ## 🖥️ ArgoCD UI
 
-Below are screenshots from the deployed ArgoCD instance showing the GitOps application dashboards:
+Screenshots from an earlier staging deployment:
 
 ### 🔹 ArgoCD Dashboard (App of Apps)
 
@@ -194,5 +196,5 @@ Below are screenshots from the deployed ArgoCD instance showing the GitOps appli
 
 ---
 
-Built for educational purposes, you will need a lot more configuring for a production-ready environment.
+Zeus is a reference platform. Review sizing, security and backups before using it in production.
 
