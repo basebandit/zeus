@@ -68,7 +68,7 @@ resource "helm_release" "argocd_apps" {
   namespace  = kubernetes_namespace.argocd.metadata[0].name
   timeout    = var.helm_timeout
 
-  values = [file(var.argocd_apps_values_file)]
+  values = [templatefile(var.argocd_apps_values_file, { ecr_registry = var.ecr_registry })]
 
   depends_on = [
     helm_release.argocd,

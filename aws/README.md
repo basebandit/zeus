@@ -135,13 +135,15 @@ Each step depends on the one before it. All paths are under `infrastructure/`.
 # Steps 1–4: the provider picks the zeus-admin profile itself
 cd infrastructure/bootstrap/01-organisation && terraform init && terraform apply
 
+export TF_STATE_BUCKET=zeus-tfstate-<SHARED_ACCOUNT_ID>   # steps 5–7: state bucket, not stored in git
+
 # Steps 5–6: CI plans them on pull requests and applies them on merge to main.
 # Locally (needs a zeus-shared SSO profile for account <SHARED_ACCOUNT_ID>):
-cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-shared terraform init && AWS_PROFILE=zeus-shared terraform plan
-cd infrastructure/environments/dev && AWS_PROFILE=zeus-dev terraform init && AWS_PROFILE=zeus-dev terraform plan
+cd infrastructure/environments/shared-services && AWS_PROFILE=zeus-shared terraform init -backend-config="bucket=$TF_STATE_BUCKET" && AWS_PROFILE=zeus-shared terraform plan
+cd infrastructure/environments/dev && AWS_PROFILE=zeus-dev terraform init -backend-config="bucket=$TF_STATE_BUCKET" && AWS_PROFILE=zeus-dev terraform plan
 
 # Step 7: local only, after CI has built the cluster
-cd infrastructure/environments/dev/argocd && AWS_PROFILE=zeus-dev terraform init && AWS_PROFILE=zeus-dev terraform apply
+cd infrastructure/environments/dev/argocd && AWS_PROFILE=zeus-dev terraform init -backend-config="bucket=$TF_STATE_BUCKET" && AWS_PROFILE=zeus-dev terraform apply -var "cluster_state_bucket=$TF_STATE_BUCKET"
 ```
 
 After step 7, Argo CD syncs `charts/argocd/platform` (app-of-apps) and one Application per file in
@@ -164,7 +166,7 @@ Reverse order. Destroy Argo CD first so its finalizers can clean up before the c
 
 ```bash
 export AWS_PROFILE=zeus-dev
-cd infrastructure/environments/dev/argocd && terraform destroy
+cd infrastructure/environments/dev/argocd && terraform destroy -var "cluster_state_bucket=zeus-tfstate-<SHARED_ACCOUNT_ID>"
 cd .. && terraform destroy
 ```
 

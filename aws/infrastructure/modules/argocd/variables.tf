@@ -16,6 +16,11 @@ variable "argocd_apps_values_file" {
   description = "Path to the argocd-apps Helm values file (root projects + ApplicationSet)."
 }
 
+variable "ecr_registry" {
+  type        = string
+  description = "ECR registry host, rendered into the argocd-apps values file."
+}
+
 variable "argocd_chart_version" {
   type    = string
   default = "8.2.2"

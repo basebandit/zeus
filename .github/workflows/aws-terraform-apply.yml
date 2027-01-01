@@ -71,7 +71,7 @@ jobs:
         with:
           terraform_version: "~> 1.10"
           terraform_wrapper: false
-      - run: terraform init -input=false
+      - run: terraform init -input=false -backend-config="bucket=zeus-tfstate-${{ vars.SHARED_ACCOUNT_ID }}"
       - run: terraform plan -input=false -lock=false -no-color | tee plan.txt
       - name: Plan summary
         if: always()
@@ -105,7 +105,7 @@ jobs:
         with:
           terraform_version: "~> 1.10"
           terraform_wrapper: false
-      - run: terraform init -input=false
+      - run: terraform init -input=false -backend-config="bucket=zeus-tfstate-${{ vars.SHARED_ACCOUNT_ID }}"
       - run: terraform plan -input=false -lock=false -no-color | tee plan.txt
       - name: Plan summary
         if: always()
@@ -142,7 +142,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "~> 1.10"
-      - run: terraform init -input=false
+      - run: terraform init -input=false -backend-config="bucket=zeus-tfstate-${{ vars.SHARED_ACCOUNT_ID }}"
       - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m
 
   dev:
@@ -173,7 +173,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: "~> 1.10"
-      - run: terraform init -input=false
+      - run: terraform init -input=false -backend-config="bucket=zeus-tfstate-${{ vars.SHARED_ACCOUNT_ID }}"
       - run: terraform "$ACTION" -auto-approve -input=false -lock-timeout=5m
 
   # staging and prod run only by hand, once environments/staging and environments/prod are real roots.

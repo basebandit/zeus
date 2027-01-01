@@ -2,7 +2,7 @@
 replicaCount: 2
 
 image:
-  repository: 060309844053.dkr.ecr.eu-west-1.amazonaws.com/orders
+  repository: "" # set by the dev-apps ApplicationSet
   pullPolicy: IfNotPresent
   tag: "0.1.0"
 

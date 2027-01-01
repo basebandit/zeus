@@ -7,7 +7,6 @@ variable "aws_region" {
 variable "cluster_state_bucket" {
   description = "S3 bucket holding the dev cluster root's Terraform state."
   type        = string
-  default     = "zeus-tfstate-890387920780"
 }
 
 variable "cluster_state_region" {
